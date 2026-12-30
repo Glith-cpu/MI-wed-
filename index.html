@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Portal de Ingeniería — Jonathan Hernández</title>
+  <style>
+    :root {
+      --bg: #0e1116;
+      --surface: #161b22;
+      --border: #2a313c;
+      --text: #e6edf3;
+      --muted: #8b949e;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+    header {
+      border-bottom: 1px solid var(--border);
+      background: rgba(22, 27, 34, 0.9);
+      backdrop-filter: blur(8px);
+      position: sticky;
+      top: 0;
+      z-index: 20;
+    }
+    .nav-wrap {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 14px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+    .brand img {
+      width: 36px;
+      height: 36px;
+      border-radius: 8px;
+      object-fit: cover;
+      background: #0b0e14;
+      border: 1px solid var(--border);
+    }
+    nav { display: flex; gap: 8px; flex-wrap: wrap; }
+    .tab-btn {
+      background: transparent;
+      color: var(--muted);
+      border: 1px solid transparent;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 0.92rem;
+      font-weight: 500;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .tab-btn:hover { color: var(--text); background: rgba(255,255,255,0.04); }
+    .tab-btn.active {
+      color: var(--text);
+      background: var(--surface);
+      border-color: var(--border);
+    }
+    main {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 28px 20px 60px;
+    }
+    section { display: none; }
+    section.active { display: block; }
+    .hero {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 36px;
+      margin-bottom: 24px;
+    }
+    .hero h1 { font-size: clamp(1.6rem, 3vw, 2.3rem); margin-bottom: 10px; }
+    .hero p { color: var(--muted); max-width: 65ch; }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+    .card-cover {
+      width: 100%;
+      height: 150px;
+      object-fit: cover;
+      background: #0b0e14;
+      border-bottom: 1px solid var(--border);
+    }
+    .card-body { padding: 16px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+    .card-body h3 { font-size: 1.05rem; }
+    .card-body p { color: var(--muted); font-size: 0.9rem; flex: 1; }
+    .btn {
+      display: inline-block;
+      text-align: center;
+      background: var(--accent);
+      color: #fff;
+      text-decoration: none;
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      border: none;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--accent-hover); }
+    .section-head {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .section-head img {
+      width: 48px;
+      height: 48px;
+      border-radius: 10px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+      background: #0b0e14;
+    }
+    .empty {
+      background: var(--surface);
+      border: 1px dashed var(--border);
+      border-radius: 12px;
+      padding: 32px;
+      text-align: center;
+      color: var(--muted);
+    }
+    .cat-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      cursor: pointer;
+      transition: border-color 0.2s;
+    }
+    .cat-card:hover { border-color: var(--accent); }
+    .cat-card img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; }
+    footer {
+      border-top: 1px solid var(--border);
+      padding: 20px;
+      text-align: center;
+      color: var(--muted);
+      font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="nav-wrap">
+      <div class="brand">
+        <img src="Gemini_Generated_Image (3).png" alt="Logo" onerror="this.style.display='none'" />
+        <span>Jonathan Hernández</span>
+      </div>
+      <nav>
+        <button class="tab-btn active" data-tab="inicio">Inicio</button>
+        <button class="tab-btn" data-tab="ia">Inteligencia Artificial</button>
+        <button class="tab-btn" data-tab="juegos">Juegos</button>
+        <button class="tab-btn" data-tab="proyectos">Proyectos</button>
+      </nav>
+    </div>
+  </header>
+
+  <main>
+    <section id="inicio" class="active">
+      <div class="hero">
+        <h1>Bienvenido al Portal de Ingeniería</h1>
+        <p>Espacio público de Jonathan Hernández para explorar herramientas de inteligencia artificial, juegos web y proyectos de desarrollo de software.</p>
+      </div>
+      <div class="grid">
+        <div class="cat-card" onclick="openTab('ia')">
+          <img src="Gemini_Generated_Image (2).png" alt="IA" onerror="this.style.display='none'" />
+          <div><h3>Inteligencia Artificial</h3><p style="color:var(--muted);font-size:0.88rem">Modelos, agentes y utilidades</p></div>
+        </div>
+        <div class="cat-card" onclick="openTab('juegos')">
+          <img src="Gemini_Generated_Image (1).png" alt="Juegos" onerror="this.style.display='none'" />
+          <div><h3>Juegos</h3><p style="color:var(--muted);font-size:0.88rem">Catálogo de juegos web</p></div>
+        </div>
+        <div class="cat-card" onclick="openTab('proyectos')">
+          <img src="Gemini_Generated_Image.png" alt="Proyectos" onerror="this.style.display='none'" />
+          <div><h3>Proyectos</h3><p style="color:var(--muted);font-size:0.88rem">Software y repositorios</p></div>
+        </div>
+      </div>
+    </section>
+
+    <section id="ia">
+      <div class="section-head">
+        <img src="Gemini_Generated_Image (2).png" alt="IA" onerror="this.style.display='none'" />
+        <div><h2>Inteligencia Artificial</h2><p style="color:var(--muted)">Herramientas, guías y descargas.</p></div>
+      </div>
+      <div id="list-ia" class="grid"></div>
+    </section>
+
+    <section id="juegos">
+      <div class="section-head">
+        <img src="Gemini_Generated_Image (1).png" alt="Juegos" onerror="this.style.display='none'" />
+        <div><h2>Juegos</h2><p style="color:var(--muted)">Juegos interactivos listos para abrir en el navegador.</p></div>
+      </div>
+      <div id="list-juegos" class="grid"></div>
+    </section>
+
+    <section id="proyectos">
+      <div class="section-head">
+        <img src="Gemini_Generated_Image.png" alt="Proyectos" onerror="this.style.display='none'" />
+        <div><h2>Proyectos</h2><p style="color:var(--muted)">Aplicaciones, scripts y desarrollo técnico.</p></div>
+      </div>
+      <div id="list-proyectos" class="grid"></div>
+    </section>
+  </main>
+
+  <footer>© 2026 Jonathan Hernández — Portal Público</footer>
+
+  <script>
+    function openTab(id) {
+      document.querySelectorAll('section').forEach(s => s.classList.remove('active'));
+      document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+      const sec = document.getElementById(id);
+      const btn = document.querySelector(`.tab-btn[data-tab="${id}"]`);
+      if (sec) sec.classList.add('active');
+      if (btn) btn.classList.add('active');
+    }
+    document.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => openTab(b.dataset.tab)));
+
+    function renderList(elId, items, emptyText) {
+      const el = document.getElementById(elId);
+      if (!items || items.length === 0) {
+        el.innerHTML = `<div class="empty">${emptyText}</div>`;
+        return;
+      }
+      el.innerHTML = items.map(item => `
+        <article class="card">
+          ${item.cover ? `<img class="card-cover" src="${item.cover}" alt="${item.title || item.id}" onerror="this.style.display='none'" />` : ''}
+          <div class="card-body">
+            <h3>${item.title || item.id}</h3>
+            <p>${item.description || ''}</p>
+            ${item.url ? `<a class="btn" href="${item.url}" target="_blank" rel="noopener">Abrir</a>` : ''}
+          </div>
+        </article>
+      `).join('');
+    }
+
+    fetch('data.json')
+      .then(r => r.json())
+      .then(d => {
+        renderList('list-ia', d.ai, 'Aún no hay publicaciones en Inteligencia Artificial.');
+        renderList('list-juegos', d.games, 'Aún no hay juegos publicados.');
+        renderList('list-proyectos', d.projects, 'Aún no hay proyectos publicados.');
+      })
+      .catch(() => {
+        renderList('list-ia', [], 'No se pudo cargar data.json.');
+        renderList('list-juegos', [], 'No se pudo cargar data.json.');
+        renderList('list-proyectos', [], 'No se pudo cargar data.json.');
+      });
+  </script>
+</body>
+</html>

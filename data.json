@@ -1,0 +1,88 @@
+{
+  "owner": "Jonathan Hernández",
+  "repository": "Glith-cpu/MI-wed-",
+  "ai": [],
+  "games": [
+    {
+      "id": "arco",
+      "title": "Arco",
+      "url": "juegos/arco.html",
+      "cover": "portadas/arco.jpg",
+      "description": "Juego web integrado desde Juegos-main.zip.",
+      "install": "Abre el enlace para jugar directamente en el navegador."
+    },
+    {
+      "id": "billar",
+      "title": "Billar",
+      "url": "juegos/billar.html",
+      "cover": "portadas/billar.jpg",
+      "description": "Juego de billar web.",
+      "install": "Abre el enlace para jugar directamente en el navegador."
+    },
+    {
+      "id": "comando",
+      "title": "Comando",
+      "url": "juegos/comando.html",
+      "cover": "portadas/comando.jpg",
+      "description": "Juego de acción web.",
+      "install": "Abre el enlace para jugar directamente en el navegador."
+    },
+    {
+      "id": "duelo",
+      "title": "Duelo",
+      "url": "juegos/duelo.html",
+      "cover": "portadas/duelo.jpg",
+      "description": "Juego de duelo web.",
+      "install": "Abre el enlace para jugar directamente en el navegador."
+    },
+    {
+      "id": "gusano",
+      "title": "Gusano",
+      "url": "juegos/gusano.html",
+      "cover": "portadas/gusano.jpg",
+      "description": "Juego clásico de gusano en HTML5.",
+      "install": "Abre el enlace para jugar directamente en el navegador."
+    },
+    {
+      "id": "triki",
+      "title": "Triki",
+      "url": "juegos/triki.html",
+      "cover": "Gemini_Generated_Image (1).png",
+      "description": "Juego de Triki web (usa icono por defecto).",
+      "install": "Abre el enlace para jugar directamente en el navegador."
+    },
+    {
+      "id": "zona",
+      "title": "Zona",
+      "url": "juegos/zona.html",
+      "cover": "portadas/zona.jpg",
+      "description": "Juego con efectos de sonido y voces.",
+      "install": "Abre el enlace para jugar directamente en el navegador."
+    },
+    {
+      "id": "jmvpuq4f5",
+      "title": "Juego jmvpuq4f5",
+      "url": "juegos/jmvpuq4f5.html",
+      "cover": "portadas/jmvpuq4f5.jpg",
+      "description": "Módulo de juego interactivo.",
+      "install": "Abre el enlace para jugar directamente en el navegador."
+    },
+    {
+      "id": "jmwb9vs94",
+      "title": "Juego jmwb9vs94",
+      "url": "juegos/jmwb9vs94.html",
+      "cover": "portadas/jmwb9vs94.jpg",
+      "description": "Módulo de juego interactivo.",
+      "install": "Abre el enlace para jugar directamente en el navegador."
+    },
+    {
+      "id": "jmwbdkuav",
+      "title": "Juego jmwbdkuav",
+      "url": "juegos/jmwbdkuav.html",
+      "cover": "portadas/jmwbdkuav.jpg",
+      "description": "Módulo de juego interactivo.",
+      "install": "Abre el enlace para jugar directamente en el navegador."
+    }
+  ],
+  "projects": []
+}
