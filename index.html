@@ -2244,5 +2244,70 @@
 })();
 </script>
 
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const box = $('gh-deploy-box'), title = $('gh-deploy-title'), sub = $('gh-deploy-sub');
+  const btn = $('gh-upload-pkg');
+  if (!btn || !box || !title || !sub) return;
+
+  function readCfg() {
+    try {
+      const s = JSON.parse(localStorage.getItem('mi_wed_gh_cfg_v1') || '{}');
+      return {
+        u: (s.u || 'Glith-cpu').trim(),
+        r: (s.r || 'MI-wed-').trim(),
+        b: (s.b || 'main').trim(),
+        t: (s.t || '').trim()
+      };
+    } catch { return { u: 'Glith-cpu', r: 'MI-wed-', b: 'main', t: '' }; }
+  }
+
+  async function waitCommitAndCountdown(seconds = 20) {
+    const cfg = readCfg();
+    for (let left = seconds; left > 0; left--) {
+      box.style.display = 'block';
+      title.textContent = left <= 3
+        ? `Publicando en GitHub... ${left}`
+        : `Subiendo cambio a GitHub (${left}s)`;
+      sub.textContent = `Repo: ${cfg.u}/${cfg.r} · Rama: ${cfg.b}`;
+      await new Promise(r => setTimeout(r, 1000));
+    }
+
+    if (!cfg.t) {
+      title.textContent = 'Aviso completado (sin token para verificar)';
+      return;
+    }
+
+    try {
+      const res = await fetch(
+        `https://api.github.com/repos/${cfg.u}/${cfg.r}/commits/${encodeURIComponent(cfg.b)}?t=${Date.now()}`,
+        { headers: { Authorization: `Bearer ${cfg.t}`, Accept: 'application/vnd.github+json' } }
+      );
+      if (res.ok) {
+        const data = await res.json();
+        const sha = (data.sha || '').slice(0, 7);
+        const msg = data.commit?.message || '';
+        title.textContent = `Confirmado en GitHub (${sha})`;
+        sub.textContent = `${msg} — espera el build de Pages si el juego es nuevo.`;
+      } else {
+        title.textContent = `No se pudo confirmar commit (${res.status})`;
+      }
+    } catch (e) {
+      title.textContent = 'Error verificando commit';
+      sub.textContent = e.message;
+    }
+  }
+
+  btn.addEventListener('click', () => {
+    box.style.display = 'block';
+    title.textContent = 'Iniciando subida a GitHub...';
+    sub.textContent = 'Enviando archivos y data.json';
+    setTimeout(() => { waitCommitAndCountdown(20); }, 250);
+  }, true);
+})();
+</script>
+
 </body>
 </html>
