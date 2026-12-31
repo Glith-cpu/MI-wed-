@@ -1,22 +1,21 @@
 {
+  "owner": "Jonathan Hernández",
+  "repository": "herj80169-glitch/Mi_wed",
+  "updatedAt": "2026-12-31",
   "ai": [],
   "games": [
     {
-      "id": "ultimo-puesto-hd",
-      "title": "Último puesto",
+      "id": "disparos-2r2b",
+      "title": "Disparos",
       "category": "Acción",
       "url": "juegos/ultimo_puesto_hd/index.html",
       "cover": "",
-      "description": "Juego de disparos 2D en una base del desierto por oleadas.",
+      "description": ",b",
       "tags": [
-        "HTML5",
-        "Canvas",
-        "2D"
+        "HTML5"
       ],
       "featured": true
     }
   ],
-  "projects": [],
-  "owner": "Jonathan Hernández",
-  "repository": "Glith-cpu/MI-wed-"
+  "projects": []
 }
