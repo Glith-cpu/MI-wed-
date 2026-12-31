@@ -1292,7 +1292,14 @@
           </div>
           <div class="form-grid form-grid-2">
             <div>
-              <div style="padding:10px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
+              <div id="dl-box" style="display:none;flex-direction:column;gap:8px;padding:10px;border-radius:10px;background:var(--surface);border:1px solid var(--border)">
+  <label class="form-label">ZIP del código<input id="dl-zip" type="file" accept=".zip,.rar,.7z" class="field"></label>
+  <label class="form-label">o carpeta<input id="dl-folder" type="file" webkitdirectory directory multiple class="field"></label>
+  <label class="form-label">Imagen<input id="dl-img" type="file" accept="image/*" class="field"></label>
+  <label class="form-label">Cómo instalar<textarea id="dl-install" class="field" placeholder="1. Descomprime&#10;2. pip install -r requirements.txt&#10;3. python3 main.py"></textarea></label>
+  <div id="dl-status" role="status" style="font-size:12px;color:var(--muted)"></div>
+</div>
+<div id="game-box" style="padding:10px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
   <div class="mono" style="font-size:11px;color:var(--cyan);text-transform:uppercase">Subir paquete completo (carpeta)</div>
   <div class="form-grid form-grid-2">
     <label class="btn btn-secondary" style="cursor:pointer;min-height:40px;font-size:13px">
@@ -1515,7 +1522,7 @@
         const tags = (item.tags || []).map(function (t) { return '<span class="tag">' + escapeHtml(t) + '</span>'; }).join('');
         const badgeClass = section === 'ai' ? 'badge-indigo' : section === 'projects' ? 'badge-emerald' : '';
         const launchBtn = item.url
-          ? '<button type="button" class="btn btn-primary" data-play="' + escapeHtml(section) + ':' + escapeHtml(item.id) + '">' + (section === 'games' ? 'Jugar (Teatro)' : 'Abrir') + '</button>'
+          ? '<button type="button" class="btn btn-primary" data-play="' + escapeHtml(section) + ':' + escapeHtml(item.id) + '">' + (section === 'games' ? 'Jugar (Teatro)' : /\.(zip|rar|7z)$/i.test(item.url) ? 'Descargar' : 'Abrir') + '</button>'
           : '';
 
         return '<article class="card">'
@@ -1526,6 +1533,7 @@
           + '<div class="card-body">'
           + '<div class="card-title-row"><h3 class="card-title">' + escapeHtml(item.title) + '</h3></div>'
           + (item.description ? '<p class="card-desc">' + escapeHtml(item.description) + '</p>' : '')
+          + (item.install ? '<details><summary>Cómo instalar</summary><pre style="white-space:pre-wrap;font-size:12px">' + escapeHtml(item.install) + '</pre></details>' : '')
           + (tags ? '<div class="tag-row">' + tags + '</div>' : '')
           + '<div class="card-actions">'
           + launchBtn
@@ -1751,6 +1759,7 @@
         if (byId('admin-url')) byId('admin-url').value = item.url || '';
         if (byId('admin-cover')) byId('admin-cover').value = item.cover || '';
         if (byId('admin-desc')) byId('admin-desc').value = item.description || '';
+        byId('dl-install').value = item.install || '';
         if (byId('admin-tags')) byId('admin-tags').value = (item.tags || []).join(', ');
         if (byId('admin-featured')) byId('admin-featured').checked = Boolean(item.featured);
         if (byId('admin-form-heading')) byId('admin-form-heading').textContent = 'Editando: ' + item.title;
@@ -1954,7 +1963,10 @@
           const playEl = e.target.closest('[data-play]');
           if (playEl) {
             const parts = playEl.dataset.play.split(':');
-            if (parts.length === 2) openTheater(parts[0], parts[1]);
+            const it = (catalog[parts[0]] || []).find(function (x) { return x.id === parts[1]; });
+            if (it && /\.(zip|rar|7z)$/i.test(it.url)) {
+              const a = document.createElement('a'); a.href = it.url; a.download = it.url.split('/').pop(); document.body.appendChild(a); a.click(); a.remove();
+            } else openTheater(parts[0], parts[1]);
             return;
           }
 
@@ -2012,6 +2024,10 @@
             tags: (byId('admin-tags')?.value || '').split(',').map(function (s) { return s.trim(); }).filter(Boolean),
             featured: Boolean(byId('admin-featured')?.checked)
           };
+          if (currentAdminTab !== 'games') {
+            payload.install = byId('dl-install').value.trim();
+            if (byId('dl-zip').files.length || byId('dl-folder').files.length || byId('dl-img').files.length) return publishDownload(payload);
+          }
 
           if (editingId) {
             const idx = catalog[currentAdminTab].findIndex(function (x) { return x.id === editingId; });
@@ -2248,6 +2264,82 @@
         } catch (e) { say('No se subió. Error: ' + e.message); }
         btn.disabled = false;
       });
+      // IA y Proyectos: sube ZIP (o carpeta convertida a ZIP) + imagen
+      async function makeZip(files) {
+        const table = Array.from({ length: 256 }, function (_, n) { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+        const u = function (n, size) { const b = new Uint8Array(size); for (let i = 0; i < size; i++) b[i] = n >>> (8 * i); return b; };
+        const parts = [], dir = []; let off = 0;
+        for (const f of files) {
+          const data = new Uint8Array(await f.arrayBuffer()), name = new TextEncoder().encode(f.webkitRelativePath);
+          let c = -1; for (let i = 0; i < data.length; i++) c = table[(c ^ data[i]) & 255] ^ (c >>> 8);
+          const meta = [u(20, 2), u(0x800, 2), u(0, 2), u(0, 2), u(33, 2), u((c ^ -1) >>> 0, 4), u(data.length, 4), u(data.length, 4), u(name.length, 2), u(0, 2)];
+          parts.push(u(0x04034b50, 4), ...meta, name, data);
+          dir.push(u(0x02014b50, 4), u(20, 2), ...meta, u(0, 2), u(0, 2), u(0, 2), u(0, 4), u(off, 4), name);
+          off += 30 + name.length + data.length;
+        }
+        const size = dir.reduce(function (a, b) { return a + b.length; }, 0);
+        return new Blob([...parts, ...dir, u(0x06054b50, 4), u(0, 4), u(files.length, 2), u(files.length, 2), u(size, 4), u(off, 4), u(0, 2)]);
+      }
+      async function publishDownload(payload) {
+        const say = function (m) { byId('dl-status').textContent = m; };
+        const btn = byId('btn-admin-submit'), section = currentAdminTab, id = editingId || 'dl-' + Date.now().toString(36);
+        const zip = byId('dl-zip').files[0], img = byId('dl-img').files[0];
+        const folder = Array.from(byId('dl-folder').files).filter(function (f) {
+          return !/(^|\/)(\.|__pycache__|node_modules|venv\/)|\.(pem|key|pyc)$/.test(f.webkitRelativePath);
+        });
+        byId('gh-save')?.click();
+        const c = getGhCfg();
+        if (!c.t) return say('Falta el token.');
+        if (!zip && !folder.length && !payload.url) return say('Elige un ZIP o una carpeta.');
+        btn.disabled = true;
+        try {
+          say('Revisando...');
+          for (const f of folder) {
+            if (f.size < 1e6 && /AIza[\w-]{30}|\bsk-[\w-]{20}|gsk_\w{20}|ghp_\w{30}|github_pat_\w{30}/.test(await f.text())) throw new Error('Hay una clave secreta en ' + f.webkitRelativePath + '. Quítala antes de subir.');
+          }
+          const slug = (payload.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') || 'proyecto') + '-' + id.slice(-4);
+          const out = [];
+          if (zip || folder.length) {
+            const blob = zip || await makeZip(folder);
+            if (blob.size > 40e6) throw new Error('Pesa más de 40 MB.');
+            payload.url = 'descargas/' + slug + '.' + (zip ? zip.name.split('.').pop().toLowerCase() : 'zip');
+            out.push([payload.url, blob]);
+          }
+          if (img) { payload.cover = 'portadas/' + slug + '.' + img.name.split('.').pop().toLowerCase(); out.push([payload.cover, img]); }
+          const next = JSON.parse(JSON.stringify(catalog)), item = Object.assign({ id: id }, payload);
+          const i = next[section].findIndex(function (x) { return x.id === id; });
+          if (i < 0) next[section].push(item); else next[section][i] = item;
+          next.updatedAt = new Date().toISOString().slice(0, 10);
+          out.push(['data.json', new Blob([JSON.stringify(next, null, 2)])]);
+          const api = async function (path, body, method) {
+            const res = await fetch('https://api.github.com/repos/' + c.u + '/' + c.r + path, { method: method || (body ? 'POST' : 'GET'), cache: 'no-store', headers: { Authorization: 'Bearer ' + c.t, Accept: 'application/vnd.github+json' }, body: body ? JSON.stringify(body) : undefined });
+            const j = await res.json();
+            if (!res.ok) throw new Error(res.status + ' ' + (j.message || ''));
+            return j;
+          };
+          say('Subiendo...');
+          const ref = await api('/git/ref/heads/' + encodeURIComponent(c.b)), parent = await api('/git/commits/' + ref.object.sha), tree = [];
+          for (const [path, blob] of out) {
+            const content = await new Promise(function (ok) { const fr = new FileReader(); fr.onload = function () { ok(String(fr.result).split(',')[1] || ''); }; fr.readAsDataURL(blob); });
+            const b = await api('/git/blobs', { content: content, encoding: 'base64' });
+            tree.push({ path: (c.p ? c.p + '/' : '') + path, mode: '100644', type: 'blob', sha: b.sha });
+          }
+          const t = await api('/git/trees', { base_tree: parent.tree.sha, tree: tree });
+          const commit = await api('/git/commits', { message: 'Subir ' + payload.title, tree: t.sha, parents: [ref.object.sha] });
+          await api('/git/refs/heads/' + encodeURIComponent(c.b), { sha: commit.sha }, 'PATCH');
+          catalog = next; saveCatalog(); resetAdminForm(); renderAll(); renderAdminList();
+          say('Listo. En un par de minutos se podrá descargar.');
+        } catch (e) { say('No se subió: ' + e.message); }
+        btn.disabled = false;
+      }
+      function syncBoxes() {
+        const game = currentAdminTab === 'games';
+        byId('dl-box').style.display = game ? 'none' : 'flex';
+        byId('game-box').style.display = game ? 'flex' : 'none';
+      }
+      document.addEventListener('click', function () { setTimeout(syncBoxes, 0); });
+      syncBoxes();
+
       fillGhInputs();
 
       document.addEventListener('DOMContentLoaded', async function () {
