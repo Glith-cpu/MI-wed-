@@ -1292,7 +1292,21 @@
           </div>
           <div class="form-grid form-grid-2">
             <div>
-              <label class="form-label" for="admin-url">URL o ruta del archivo</label>
+              <div style="padding:10px;border-radius:10px;background:var(--surface);border:1px solid var(--border);display:flex;flex-direction:column;gap:8px">
+  <div class="mono" style="font-size:11px;color:var(--cyan);text-transform:uppercase">Subir paquete completo (carpeta)</div>
+  <div class="form-grid form-grid-2">
+    <label class="btn btn-secondary" style="cursor:pointer;min-height:40px;font-size:13px">
+      1. Elegir carpeta
+      <input id="pkg-folder" type="file" webkitdirectory directory multiple style="display:none">
+    </label>
+    <select id="pkg-entry" class="field" style="min-height:40px;font-size:13px">
+      <option value="">2. Archivo principal (.html)</option>
+    </select>
+  </div>
+  <div id="pkg-info" class="mono" style="font-size:11px;color:var(--muted)">Sin carpeta seleccionada.</div>
+</div>
+
+<label class="form-label" for="admin-url">URL o ruta del archivo</label>
               <input id="admin-url" class="field" placeholder="juegos/archivo.html o https://..." />
             </div>
             <div>
