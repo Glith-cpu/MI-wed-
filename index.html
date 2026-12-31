@@ -1304,6 +1304,8 @@
     </select>
   </div>
   <div id="pkg-info" class="mono" style="font-size:11px;color:var(--muted)">Sin carpeta seleccionada.</div>
+<button type="button" id="gh-upload-pkg" class="btn btn-emerald" style="width:100%;min-height:42px">Subir juego al repositorio</button>
+<div id="pkg-status" role="status" style="font-size:12px;color:var(--muted)"></div>
 </div>
 
 <label class="form-label" for="admin-url">URL o ruta del archivo</label>
@@ -2113,7 +2115,7 @@
       const GH_KEY = 'mi_wed_gh_cfg_v1';
       function getGhCfg() {
         try {
-          const saved = JSON.parse(localStorage.getItem(GH_KEY) || '{}');
+          const saved = JSON.parse((localStorage.getItem(GH_KEY) || '{}'));
           return {
             u: saved.u || 'Glith-cpu',
             r: saved.r || 'MI-wed-',
@@ -2186,6 +2188,66 @@
           setGhStatus('Publicado OK en ' + filePath + ' (' + out.commit.sha.slice(0, 7) + ')');
         } catch (e) { setGhStatus('Error: ' + e.message); }
       });
+      byId('gh-upload-pkg')?.addEventListener('click', async function () {
+        const btn = this, say = function (m) { byId('pkg-status').textContent = m; };
+        byId('gh-save')?.click();
+        const c = getGhCfg();
+        const files = Array.from(byId('pkg-folder')?.files || []).filter(function (f) {
+          return !/(^|\/)(\.|__pycache__)/.test(f.webkitRelativePath) && !/^cloudflared/.test(f.name) && f.size < 25e6;
+        });
+        const entry = byId('pkg-entry')?.value || byId('admin-url')?.value || '';
+        if (!c.t) return say('Falta el token.');
+        if (!files.length || !entry) return say('Primero carga la carpeta del juego (debe tener un .html).');
+        const base = 'https://api.github.com/repos/' + c.u + '/' + c.r;
+        const pre = c.p ? c.p + '/' : '';
+        async function api(path, body, method) {
+          const res = await fetch(base + path, {
+            method: method || (body ? 'POST' : 'GET'), cache: 'no-store',
+            headers: { Authorization: 'Bearer ' + c.t, Accept: 'application/vnd.github+json' },
+            body: body ? JSON.stringify(body) : undefined
+          });
+          const out = await res.json();
+          if (!res.ok) throw new Error(res.status + ' ' + (out.message || '') + ' (' + c.u + '/' + c.r + ')');
+          return out;
+        }
+        const b64 = function (blob) {
+          return new Promise(function (ok, no) {
+            const fr = new FileReader();
+            fr.onload = function () { ok(String(fr.result).split(',')[1] || ''); };
+            fr.onerror = no;
+            fr.readAsDataURL(blob);
+          });
+        };
+        btn.disabled = true;
+        try {
+          say('Conectando...');
+          const ref = await api('/git/ref/heads/' + encodeURIComponent(c.b));
+          const parent = await api('/git/commits/' + ref.object.sha);
+          const tree = [];
+          async function add(path, blob) {
+            const out = await api('/git/blobs', { content: await b64(blob), encoding: 'base64' });
+            tree.push({ path: pre + path, mode: '100644', type: 'blob', sha: out.sha });
+          }
+          for (let i = 0; i < files.length; i++) {
+            say('Subiendo ' + (i + 1) + ' de ' + files.length + ': ' + files[i].name);
+            await add('juegos/' + files[i].webkitRelativePath, files[i]);
+          }
+          const next = JSON.parse(JSON.stringify(catalog));
+          if (!next.games.some(function (g) { return g.url === entry; })) {
+            const name = (byId('admin-title')?.value || '').trim() || entry.split('/')[1];
+            next.games.push({ id: 'juego-' + Date.now().toString(36), title: name, category: (byId('admin-category')?.value || '').trim() || 'Juego', url: entry, cover: '', description: (byId('admin-desc')?.value || '').trim(), tags: ['HTML5'], featured: false });
+          }
+          next.updatedAt = new Date().toISOString().slice(0, 10);
+          await add('data.json', new Blob([JSON.stringify(next, null, 2)]));
+          say('Guardando el cambio...');
+          const t = await api('/git/trees', { base_tree: parent.tree.sha, tree: tree });
+          const commit = await api('/git/commits', { message: 'Subir juego: ' + entry, tree: t.sha, parents: [ref.object.sha] });
+          await api('/git/refs/heads/' + encodeURIComponent(c.b), { sha: commit.sha }, 'PATCH');
+          catalog = next; saveCatalog(); renderAll(); renderAdminList();
+          say('Listo: subido en el commit ' + commit.sha.slice(0, 7) + '. GitHub Pages tarda un par de minutos en mostrarlo.');
+        } catch (e) { say('No se subió. Error: ' + e.message); }
+        btn.disabled = false;
+      });
       fillGhInputs();
 
       document.addEventListener('DOMContentLoaded', async function () {
@@ -2245,69 +2307,7 @@
 </script>
 
 
-<script>
-(() => {
-  const $ = id => document.getElementById(id);
-  const box = $('gh-deploy-box'), title = $('gh-deploy-title'), sub = $('gh-deploy-sub');
-  const btn = $('gh-upload-pkg');
-  if (!btn || !box || !title || !sub) return;
 
-  function readCfg() {
-    try {
-      const s = JSON.parse(localStorage.getItem('mi_wed_gh_cfg_v1') || '{}');
-      return {
-        u: (s.u || 'Glith-cpu').trim(),
-        r: (s.r || 'MI-wed-').trim(),
-        b: (s.b || 'main').trim(),
-        t: (s.t || '').trim()
-      };
-    } catch { return { u: 'Glith-cpu', r: 'MI-wed-', b: 'main', t: '' }; }
-  }
-
-  async function waitCommitAndCountdown(seconds = 20) {
-    const cfg = readCfg();
-    for (let left = seconds; left > 0; left--) {
-      box.style.display = 'block';
-      title.textContent = left <= 3
-        ? `Publicando en GitHub... ${left}`
-        : `Subiendo cambio a GitHub (${left}s)`;
-      sub.textContent = `Repo: ${cfg.u}/${cfg.r} · Rama: ${cfg.b}`;
-      await new Promise(r => setTimeout(r, 1000));
-    }
-
-    if (!cfg.t) {
-      title.textContent = 'Aviso completado (sin token para verificar)';
-      return;
-    }
-
-    try {
-      const res = await fetch(
-        `https://api.github.com/repos/${cfg.u}/${cfg.r}/commits/${encodeURIComponent(cfg.b)}?t=${Date.now()}`,
-        { headers: { Authorization: `Bearer ${cfg.t}`, Accept: 'application/vnd.github+json' } }
-      );
-      if (res.ok) {
-        const data = await res.json();
-        const sha = (data.sha || '').slice(0, 7);
-        const msg = data.commit?.message || '';
-        title.textContent = `Confirmado en GitHub (${sha})`;
-        sub.textContent = `${msg} — espera el build de Pages si el juego es nuevo.`;
-      } else {
-        title.textContent = `No se pudo confirmar commit (${res.status})`;
-      }
-    } catch (e) {
-      title.textContent = 'Error verificando commit';
-      sub.textContent = e.message;
-    }
-  }
-
-  btn.addEventListener('click', () => {
-    box.style.display = 'block';
-    title.textContent = 'Iniciando subida a GitHub...';
-    sub.textContent = 'Enviando archivos y data.json';
-    setTimeout(() => { waitCommitAndCountdown(20); }, 250);
-  }, true);
-})();
-</script>
 
 </body>
 </html>
