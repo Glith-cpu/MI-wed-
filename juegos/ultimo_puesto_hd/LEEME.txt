@@ -1,0 +1,8 @@
+ÚLTIMO PUESTO (hasta 4 jugadores)
+
+Por internet:  python3 jugar.py
+  Tú abres http://localhost:8080 y tocas "Crear partida".
+  Los demás abren el link trycloudflare.com y tocan "Unirme".
+
+Misma red WiFi:  python3 servidor.py
+Pausa: tecla P.

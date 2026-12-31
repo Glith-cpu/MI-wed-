@@ -1,1 +1,22 @@
-{"ai":[],"games":[],"projects":[]}
+{
+  "ai": [],
+  "games": [
+    {
+      "id": "ultimo-puesto-hd",
+      "title": "Último puesto",
+      "category": "Acción",
+      "url": "juegos/ultimo_puesto_hd/index.html",
+      "cover": "",
+      "description": "Juego de disparos 2D en una base del desierto por oleadas.",
+      "tags": [
+        "HTML5",
+        "Canvas",
+        "2D"
+      ],
+      "featured": true
+    }
+  ],
+  "projects": [],
+  "owner": "Jonathan Hernández",
+  "repository": "Glith-cpu/MI-wed-"
+}
