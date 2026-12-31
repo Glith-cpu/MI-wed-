@@ -1168,7 +1168,7 @@
         <div class="footer-links">
           <button type="button" id="btn-foot-cmd" class="mono">Ctrl+K</button>
           <button type="button" id="btn-foot-export">Exportar data.json</button>
-          <a href="https://github.com/herj80169-glitch/Mi_wed" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://github.com/Glith-cpu/MI-wed-" target="_blank" rel="noopener">GitHub</a>
         </div>
       </div>
     </footer>
@@ -1254,6 +1254,27 @@
       </div>
 
       <div class="modal-body" style="flex:1">
+        
+        <details id="gh-panel" style="padding:12px;border-radius:12px;background:var(--bg);border:1px solid var(--border)">
+          <summary class="mono" style="font-size:12px;color:var(--cyan);cursor:pointer">Conexión GitHub (publicar data.json)</summary>
+          <div class="form-grid form-grid-2" style="margin-top:10px">
+            <div><label class="form-label" for="gh-u">Usuario</label><input id="gh-u" class="field" placeholder="Glith-cpu"></div>
+            <div><label class="form-label" for="gh-r">Repositorio</label><input id="gh-r" class="field" placeholder="MI-wed-"></div>
+            <div><label class="form-label" for="gh-b">Rama</label><input id="gh-b" class="field" placeholder="main"></div>
+            <div><label class="form-label" for="gh-p">Carpeta (opcional)</label><input id="gh-p" class="field" placeholder=""></div>
+          </div>
+          <div style="margin-top:8px">
+            <label class="form-label" for="gh-t">Token (solo en este equipo)</label>
+            <input id="gh-t" type="password" class="field" placeholder="github_pat_...">
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px">
+            <button type="button" id="gh-save" class="btn btn-secondary" style="min-height:38px">Guardar</button>
+            <button type="button" id="gh-test" class="btn btn-ghost" style="min-height:38px">Probar</button>
+            <button type="button" id="gh-push" class="btn btn-emerald" style="min-height:38px">Publicar data.json</button>
+          </div>
+          <div id="gh-status" class="mono" style="font-size:11px;color:var(--muted);margin-top:8px;white-space:pre-wrap"></div>
+        </details>
+
         <form id="admin-form" style="padding:14px;border-radius:12px;background:var(--bg);border:1px solid var(--border);display:flex;flex-direction:column;gap:10px">
           <div style="display:flex;align-items:center;justify-content:space-between">
             <span id="admin-form-heading" class="mono" style="font-size:11px;color:var(--cyan);text-transform:uppercase">Agregar nuevo elemento</span>
@@ -2073,6 +2094,85 @@
           }
         });
       }
+
+
+      const GH_KEY = 'mi_wed_gh_cfg_v1';
+      function getGhCfg() {
+        try {
+          const saved = JSON.parse(localStorage.getItem(GH_KEY) || '{}');
+          return {
+            u: saved.u || 'Glith-cpu',
+            r: saved.r || 'MI-wed-',
+            b: saved.b || 'main',
+            p: (saved.p || '').replace(/^\/+|\/+$/g, ''),
+            t: saved.t || ''
+          };
+        } catch (e) { return { u: 'Glith-cpu', r: 'MI-wed-', b: 'main', p: '', t: '' }; }
+      }
+      function fillGhInputs() {
+        const c = getGhCfg();
+        if (byId('gh-u')) byId('gh-u').value = c.u;
+        if (byId('gh-r')) byId('gh-r').value = c.r;
+        if (byId('gh-b')) byId('gh-b').value = c.b;
+        if (byId('gh-p')) byId('gh-p').value = c.p;
+        if (byId('gh-t')) byId('gh-t').value = c.t;
+      }
+      function setGhStatus(msg) {
+        const el = byId('gh-status');
+        if (el) el.textContent = msg;
+      }
+      byId('gh-save')?.addEventListener('click', function () {
+        const cfg = {
+          u: (byId('gh-u')?.value || '').trim() || 'Glith-cpu',
+          r: (byId('gh-r')?.value || '').trim() || 'MI-wed-',
+          b: (byId('gh-b')?.value || '').trim() || 'main',
+          p: (byId('gh-p')?.value || '').trim().replace(/^\/+|\/+$/g, ''),
+          t: (byId('gh-t')?.value || '').trim()
+        };
+        localStorage.setItem(GH_KEY, JSON.stringify(cfg));
+        toast('Conexión GitHub guardada');
+        setGhStatus('Guardado para ' + cfg.u + '/' + cfg.r + ' (' + cfg.b + ')');
+      });
+      byId('gh-test')?.addEventListener('click', async function () {
+        const c = getGhCfg();
+        if (!c.t) return setGhStatus('Falta el token.');
+        setGhStatus('Probando...');
+        try {
+          const r = await fetch('https://api.github.com/repos/' + c.u + '/' + c.r, {
+            headers: { Authorization: 'Bearer ' + c.t, Accept: 'application/vnd.github+json' }
+          });
+          const j = await r.json();
+          if (!r.ok) return setGhStatus('Error ' + r.status + ': ' + (j.message || ''));
+          setGhStatus('OK: ' + j.full_name + ' (rama por defecto: ' + j.default_branch + ')');
+        } catch (e) { setGhStatus('Error de red: ' + e.message); }
+      });
+      byId('gh-push')?.addEventListener('click', async function () {
+        const c = getGhCfg();
+        if (!c.t) return setGhStatus('Guarda primero tu token.');
+        const filePath = (c.p ? c.p + '/' : '') + 'data.json';
+        const apiUrl = 'https://api.github.com/repos/' + c.u + '/' + c.r + '/contents/' + filePath;
+        setGhStatus('Subiendo data.json...');
+        try {
+          const head = await fetch(apiUrl + '?ref=' + encodeURIComponent(c.b), {
+            headers: { Authorization: 'Bearer ' + c.t, Accept: 'application/vnd.github+json' }
+          });
+          const existing = head.ok ? await head.json() : null;
+          catalog.updatedAt = new Date().toISOString().slice(0, 10);
+          const content = btoa(unescape(encodeURIComponent(JSON.stringify(catalog, null, 2))));
+          const body = { message: 'Update data.json from portal', content: content, branch: c.b };
+          if (existing && existing.sha) body.sha = existing.sha;
+          const put = await fetch(apiUrl, {
+            method: 'PUT',
+            headers: { Authorization: 'Bearer ' + c.t, Accept: 'application/vnd.github+json' },
+            body: JSON.stringify(body)
+          });
+          const out = await put.json();
+          if (!put.ok) return setGhStatus('Error al publicar: ' + (out.message || put.status));
+          toast('data.json publicado en GitHub');
+          setGhStatus('Publicado OK en ' + filePath + ' (' + out.commit.sha.slice(0, 7) + ')');
+        } catch (e) { setGhStatus('Error: ' + e.message); }
+      });
+      fillGhInputs();
 
       document.addEventListener('DOMContentLoaded', async function () {
         bindEvents();
