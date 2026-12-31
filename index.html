@@ -1297,7 +1297,7 @@
   <div class="form-grid form-grid-2">
     <label class="btn btn-secondary" style="cursor:pointer;min-height:40px;font-size:13px">
       1. Elegir carpeta
-      <input id="pkg-folder" type="file" webkitdirectory directory multiple style="display:none">
+      <input id="pkg-folder" type="file" webkitdirectory directory multiple style="position:absolute;opacity:0;width:1px;height:1px;pointer-events:none">
     </label>
     <select id="pkg-entry" class="field" style="min-height:40px;font-size:13px">
       <option value="">2. Archivo principal (.html)</option>
@@ -2197,5 +2197,52 @@
       });
     })();
   </script>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const inp = $('pkg-folder');
+  const info = $('pkg-info');
+  const sel = $('pkg-entry');
+  const urlIn = $('admin-url');
+  if (!inp || !info) return;
+
+  function showMsg(txt, color) {
+    info.textContent = txt;
+    info.style.color = color || 'var(--cyan)';
+  }
+
+  inp.addEventListener('change', () => {
+    const raw = inp.files;
+    if (!raw || raw.length === 0) {
+      showMsg('El navegador devolvió 0 archivos. Intenta con una carpeta más pequeña o revisa permisos.', 'var(--amber)');
+      return;
+    }
+
+    showMsg('Leyendo ' + raw.length + ' archivo(s)... espera un momento.', 'var(--cyan)');
+
+    const files = Array.from(raw).filter(f => !f.name.startsWith('.'));
+    const htmls = files.filter(f => /\.html?$/i.test(f.name));
+    const folder = (files[0]?.webkitRelativePath || '').split('/')[0] || 'juego';
+
+    if (sel) {
+      sel.innerHTML = htmls.length
+        ? htmls.map(h => `<option value="juegos/${folder}/${(h.webkitRelativePath || h.name).split('/').slice(1).join('/') || h.name}">${(h.webkitRelativePath || h.name)}</option>`).join('')
+        : '<option value="">No se encontraron .html</option>';
+      const mainH = htmls.find(h => /(?:^|\/)index\.html?$/i.test(h.name)) || htmls[0];
+      if (mainH) {
+        const rel = (mainH.webkitRelativePath || mainH.name).split('/').slice(1).join('/') || mainH.name;
+        const path = `juegos/${folder}/${rel}`;
+        sel.value = path;
+        if (urlIn) urlIn.value = path;
+      }
+    }
+
+    const totalMB = (files.reduce((a, b) => a + b.size, 0) / (1024 * 1024)).toFixed(2);
+    showMsg(`✅ Cargados ${files.length} archivo(s) (${totalMB} MB) de "${folder}" · ${htmls.length} HTML detectado(s).`, 'var(--emerald)');
+  });
+})();
+</script>
+
 </body>
 </html>
