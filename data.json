@@ -10,11 +10,23 @@
       "category": "Acción",
       "url": "juegos/ultimo_puesto_hd/index.html",
       "cover": "",
-      "description": ",b",
+      "description": "",
       "tags": [
         "HTML5"
       ],
       "featured": true
+    },
+    {
+      "id": "juego-myc0djyt",
+      "title": "Zona_Cero",
+      "category": "Acción",
+      "url": "juegos/zona_cero_escuadron_original/index.html",
+      "cover": "",
+      "description": "",
+      "tags": [
+        "HTML5"
+      ],
+      "featured": false
     }
   ],
   "projects": []
