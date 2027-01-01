@@ -2401,5 +2401,36 @@
 
 
 
+
+<script>
+(() => {
+  const MAX_PKG_FILES = 600;
+  window.MAX_PKG_FILES = MAX_PKG_FILES;
+
+  const $ = id => document.getElementById(id);
+  const inp = $('pkg-folder');
+  const info = $('pkg-info');
+  if (!inp) return;
+
+  inp.addEventListener('change', (e) => {
+    const raw = Array.from(inp.files || []);
+    if (!raw.length) return;
+    if (raw.length > MAX_PKG_FILES) {
+      e.stopImmediatePropagation();
+      inp.value = '';
+      if (info) {
+        info.textContent = `Límite excedido: ${raw.length} archivos (máximo ${MAX_PKG_FILES}).`;
+        info.style.color = 'var(--rose)';
+      }
+      return;
+    }
+    if (info) {
+      info.textContent = `Carpeta aceptada: ${raw.length}/${MAX_PKG_FILES} archivos listos.`;
+      info.style.color = 'var(--emerald)';
+    }
+  }, true);
+})();
+</script>
+
 </body>
 </html>
