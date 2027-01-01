@@ -1,32 +1,20 @@
 {
   "owner": "Jonathan Hernández",
   "repository": "herj80169-glitch/Mi_wed",
-  "updatedAt": "2026-12-31",
+  "updatedAt": "2027-01-01",
   "ai": [],
   "games": [
     {
-      "id": "disparos-2r2b",
-      "title": "Disparos",
+      "id": "zona-cero-lpg1",
+      "title": "Zona_Cero",
       "category": "Acción",
-      "url": "juegos/ultimo_puesto_hd/index.html",
+      "url": "juegos/zona_cero_LAN (5)/juego/index.html",
       "cover": "",
-      "description": "",
+      "description": "ACCION",
       "tags": [
         "HTML5"
       ],
       "featured": true
-    },
-    {
-      "id": "juego-myc0djyt",
-      "title": "Zona_Cero",
-      "category": "Acción",
-      "url": "juegos/zona_cero_escuadron_original/index.html",
-      "cover": "",
-      "description": "",
-      "tags": [
-        "HTML5"
-      ],
-      "featured": false
     }
   ],
   "projects": []
