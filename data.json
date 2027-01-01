@@ -3,6 +3,19 @@
   "repository": "herj80169-glitch/Mi_wed",
   "updatedAt": "2027-01-01",
   "ai": [],
-  "games": [],
+  "games": [
+    {
+      "id": "juego-mydgxvjn",
+      "title": "zona_cero_LAN (5)",
+      "category": "Juego",
+      "url": "juegos/zona_cero_LAN (5)/juego/index.html",
+      "cover": "",
+      "description": "",
+      "tags": [
+        "HTML5"
+      ],
+      "featured": false
+    }
+  ],
   "projects": []
 }
