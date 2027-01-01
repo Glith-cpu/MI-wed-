@@ -1,0 +1,13 @@
+Zona Cero LAN — informe de esta entrega
+
+Colisión
+Los cuerpos de jugadores, aliados y enemigos de tierra se separan círculo contra círculo, en solo y en LAN. El anfitrión manda las posiciones.
+Un enemigo pegado al jugador se puede matar y también puede herir al jugador.
+Tras 60 segundos de oleada no quedaron unidades apiladas en el mismo punto.
+Los disparos a quemarropa se comprueban desde el tirador hasta la boca del arma. Los disparos propios no dañan aliados.
+
+Audio
+No hay grabaciones de explosión ni de cohete en la carpeta de efectos ni en el paquete de sonidos. Se mantiene el sonido sintetizado.
+
+Invitados
+Ya pueden usar granadas y esquivar. Los vehículos de invitados siguen pendientes: falta la orden de subir, el movimiento del vehículo y decir quién va dentro.

@@ -1,0 +1,30 @@
+ZONA CERO · MULTIJUGADOR EN LA MISMA RED WI-FI
+==============================================
+
+QUÉ NECESITAS
+- Un computador con Node.js (gratis, versión LTS): https://nodejs.org
+  Ese computador es el "servidor". Puede ser el mismo donde juega el administrador.
+- Todos los jugadores conectados al MISMO Wi-Fi (celular, tablet o computador).
+
+CÓMO JUGAR
+1. En el computador servidor: doble clic en  iniciar-servidor.bat  (Windows)  o  ./iniciar-servidor.sh  (Mac/Linux).
+   Si Windows pregunta por el cortafuegos, permite el acceso en redes privadas.
+2. La ventana muestra direcciones como  http://192.168.1.20:8080
+3. Cada jugador abre esa dirección en su navegador, toca "Multijugador LAN", escribe su nombre y "Conectar a la sala".
+4. El primero en entrar es el jugador 1 = ADMINISTRADOR (será el Capitán).
+   Cuando quiera, pulsa "Iniciar partida con N jugadores" (no hace falta esperar a los 10).
+5. Máximo 10 jugadores. Quien llegue con la sala llena o con la partida ya empezada recibe un aviso.
+
+REGLAS DE LA PARTIDA
+- Cada jugador tiene su propia cámara.
+- El administrador (Capitán) ejecuta el juego en su navegador: que use el equipo más potente,
+  deje la pestaña visible y no la minimice. Si el Capitán cae o se desconecta, la partida termina para todos.
+- Los demás jugadores son soldados del escuadrón: si caen, reaparecen en la base a los 8 segundos.
+- No hay pausa en multijugador.
+
+CONTROLES DE LOS JUGADORES (versión actual)
+- Mover, apuntar y disparar (teclado y ratón, o controles táctiles).
+- Los invitados ya pueden lanzar granadas y esquivar. El anfitrión calcula el efecto y lo sincroniza.
+- Todavía NO: vehículos, recoger botiquines ni apoyos para los invitados.
+
+Para jugar solo, abre el juego con esta misma dirección y toca "Oleadas".
