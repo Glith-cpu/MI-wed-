@@ -3,31 +3,6 @@
   "repository": "herj80169-glitch/Mi_wed",
   "updatedAt": "2027-01-01",
   "ai": [],
-  "games": [
-    {
-      "id": "zona-cero-lpg1",
-      "title": "Zona_Cero",
-      "category": "Acción",
-      "url": "juegos/zona_cero_LAN (5)/juego/index.html",
-      "cover": "",
-      "description": "ACCION",
-      "tags": [
-        "HTML5"
-      ],
-      "featured": true
-    },
-    {
-      "id": "zona-cero-s0lh",
-      "title": "Zona_Cero",
-      "category": "Acción",
-      "url": "juegos/zona_cero_LAN (5)/juego/index.html",
-      "cover": "",
-      "description": "Acion",
-      "tags": [
-        "HTML5"
-      ],
-      "featured": true
-    }
-  ],
+  "games": [],
   "projects": []
 }
