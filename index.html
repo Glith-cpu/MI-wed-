@@ -1994,7 +1994,7 @@
             saveCatalog();
             renderAll();
             renderAdminList();
-            toast('Elemento eliminado');
+            publishData();
           }
         });
 
@@ -2045,6 +2045,7 @@
           resetAdminForm();
           renderAll();
           renderAdminList();
+          publishData();
         });
 
         // Import JSON
@@ -2060,7 +2061,7 @@
               renderAll();
               renderAdminList();
               replayTerminal();
-              toast('data.json importado');
+              publishData();
             } catch (err) {
               toast('Error: JSON inválido');
             }
@@ -2071,13 +2072,14 @@
 
         // Clear all
         byId('btn-admin-clear')?.addEventListener('click', function () {
+          if (!window.confirm('¿Vaciar todo el catálogo y publicarlo en GitHub?')) return;
           catalog = createEmptyCatalog();
           saveCatalog();
           resetAdminForm();
           renderAll();
           renderAdminList();
           replayTerminal();
-          toast('Catálogo vaciado por completo');
+          publishData();
         });
 
         // Command palette input
@@ -2178,32 +2180,39 @@
           setGhStatus('OK: ' + j.full_name + ' (rama por defecto: ' + j.default_branch + ')');
         } catch (e) { setGhStatus('Error de red: ' + e.message); }
       });
-      byId('gh-push')?.addEventListener('click', async function () {
+      let publishQueue = Promise.resolve();
+      function publishData() {
+        publishQueue = publishQueue.then(doPublishData);
+        return publishQueue;
+      }
+      function notifyPublish(msg) {
+        setGhStatus(msg);
+        toast(msg);
+      }
+      async function doPublishData() {
         const c = getGhCfg();
-        if (!c.t) return setGhStatus('Guarda primero tu token.');
+        if (!c.t) {
+          if (byId('gh-panel')) byId('gh-panel').open = true;
+          return notifyPublish('Guardado solo en este equipo: falta el token de GitHub.');
+        }
         const filePath = (c.p ? c.p + '/' : '') + 'data.json';
         const apiUrl = 'https://api.github.com/repos/' + c.u + '/' + c.r + '/contents/' + filePath;
-        setGhStatus('Subiendo data.json...');
+        const headers = { Authorization: 'Bearer ' + c.t, Accept: 'application/vnd.github+json' };
+        notifyPublish('Publicando en GitHub...');
         try {
-          const head = await fetch(apiUrl + '?ref=' + encodeURIComponent(c.b), {
-            headers: { Authorization: 'Bearer ' + c.t, Accept: 'application/vnd.github+json' }
-          });
+          // no-store: sin esto el navegador reutiliza una versión vieja y GitHub rechaza el cambio
+          const head = await fetch(apiUrl + '?ref=' + encodeURIComponent(c.b), { headers: headers, cache: 'no-store' });
           const existing = head.ok ? await head.json() : null;
-          catalog.updatedAt = new Date().toISOString().slice(0, 10);
           const content = btoa(unescape(encodeURIComponent(JSON.stringify(catalog, null, 2))));
           const body = { message: 'Update data.json from portal', content: content, branch: c.b };
           if (existing && existing.sha) body.sha = existing.sha;
-          const put = await fetch(apiUrl, {
-            method: 'PUT',
-            headers: { Authorization: 'Bearer ' + c.t, Accept: 'application/vnd.github+json' },
-            body: JSON.stringify(body)
-          });
+          const put = await fetch(apiUrl, { method: 'PUT', headers: headers, body: JSON.stringify(body) });
           const out = await put.json();
-          if (!put.ok) return setGhStatus('Error al publicar: ' + (out.message || put.status));
-          toast('data.json publicado en GitHub');
-          setGhStatus('Publicado OK en ' + filePath + ' (' + out.commit.sha.slice(0, 7) + ')');
-        } catch (e) { setGhStatus('Error: ' + e.message); }
-      });
+          if (!put.ok) return notifyPublish('No se publicó: ' + put.status + ' ' + (out.message || ''));
+          notifyPublish('Publicado en GitHub (' + out.commit.sha.slice(0, 7) + ')');
+        } catch (e) { notifyPublish('No se publicó: ' + e.message); }
+      }
+      byId('gh-push')?.addEventListener('click', publishData);
       byId('gh-upload-pkg')?.addEventListener('click', async function () {
         const btn = this, say = function (m) { byId('pkg-status').textContent = m; };
         byId('gh-save')?.click();
