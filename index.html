@@ -2235,18 +2235,49 @@
           });
         };
         btn.disabled = true;
+        let done = 0;
         try {
           say('Conectando...');
           const ref = await api('/git/ref/heads/' + encodeURIComponent(c.b));
-          const parent = await api('/git/commits/' + ref.object.sha);
-          const tree = [];
-          async function add(path, blob) {
-            const out = await api('/git/blobs', { content: await b64(blob), encoding: 'base64' });
-            tree.push({ path: pre + path, mode: '100644', type: 'blob', sha: out.sha });
+          let head = ref.object.sha;
+          // Un solo commit por lote: así 600 archivos son pocas peticiones y GitHub no bloquea la subida
+          const batches = [];
+          let batch = [], bytes = 0;
+          for (const f of files) {
+            if (batch.length && (batch.length >= 100 || bytes + f.size > 15e6)) {
+              batches.push(batch); batch = []; bytes = 0;
+            }
+            batch.push(f); bytes += f.size;
           }
-          for (let i = 0; i < files.length; i++) {
-            say('Subiendo ' + (i + 1) + ' de ' + files.length + ': ' + files[i].name);
-            await add('juegos/' + files[i].webkitRelativePath, files[i]);
+          batches.push(batch);
+          async function commitBatch(additions, message) {
+            const res = await fetch('https://api.github.com/graphql', {
+              method: 'POST',
+              headers: { Authorization: 'Bearer ' + c.t },
+              body: JSON.stringify({
+                query: 'mutation($input: CreateCommitOnBranchInput!) { createCommitOnBranch(input: $input) { commit { oid } } }',
+                variables: { input: {
+                  branch: { repositoryNameWithOwner: c.u + '/' + c.r, branchName: c.b },
+                  message: { headline: message },
+                  expectedHeadOid: head,
+                  fileChanges: { additions: additions }
+                } }
+              })
+            });
+            const out = await res.json().catch(function () { return {}; });
+            if (!res.ok || out.errors) {
+              throw new Error(res.status + ' ' + (out.errors ? out.errors[0].message : out.message || ''));
+            }
+            head = out.data.createCommitOnBranch.commit.oid;
+          }
+          for (let i = 0; i < batches.length; i++) {
+            say('Subiendo lote ' + (i + 1) + ' de ' + batches.length + ' (' + done + '/' + files.length + ' archivos listos)...');
+            const additions = [];
+            for (const f of batches[i]) {
+              additions.push({ path: pre + 'juegos/' + f.webkitRelativePath, contents: await b64(f) });
+            }
+            await commitBatch(additions, 'Subir juego ' + entry + ' (' + (i + 1) + '/' + batches.length + ')');
+            done += batches[i].length;
           }
           const next = JSON.parse(JSON.stringify(catalog));
           if (!next.games.some(function (g) { return g.url === entry; })) {
@@ -2254,14 +2285,11 @@
             next.games.push({ id: 'juego-' + Date.now().toString(36), title: name, category: (byId('admin-category')?.value || '').trim() || 'Juego', url: entry, cover: '', description: (byId('admin-desc')?.value || '').trim(), tags: ['HTML5'], featured: false });
           }
           next.updatedAt = new Date().toISOString().slice(0, 10);
-          await add('data.json', new Blob([JSON.stringify(next, null, 2)]));
-          say('Guardando el cambio...');
-          const t = await api('/git/trees', { base_tree: parent.tree.sha, tree: tree });
-          const commit = await api('/git/commits', { message: 'Subir juego: ' + entry, tree: t.sha, parents: [ref.object.sha] });
-          await api('/git/refs/heads/' + encodeURIComponent(c.b), { sha: commit.sha }, 'PATCH');
+          say('Añadiendo el juego al catálogo...');
+          await commitBatch([{ path: pre + 'data.json', contents: await b64(new Blob([JSON.stringify(next, null, 2)])) }], 'Catálogo: ' + entry);
           catalog = next; saveCatalog(); renderAll(); renderAdminList();
-          say('Listo: subido en el commit ' + commit.sha.slice(0, 7) + '. GitHub Pages tarda un par de minutos en mostrarlo.');
-        } catch (e) { say('No se subió. Error: ' + e.message); }
+          say('Listo: ' + done + ' archivos subidos (commit ' + head.slice(0, 7) + '). GitHub Pages tarda un par de minutos en mostrarlo.');
+        } catch (e) { say('Se detuvo con ' + done + ' de ' + files.length + ' archivos subidos. Error: ' + e.message); }
         btn.disabled = false;
       });
       // IA y Proyectos: sube ZIP (o carpeta convertida a ZIP) + imagen
